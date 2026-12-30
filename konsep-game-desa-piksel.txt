@@ -1,0 +1,85 @@
+==================================================
+        KONSEP GAME PIKSEL: KEHIDUPAN DI DESA
+==================================================
+Catatan: bagian bertanda (usulan) adalah tambahan
+yang boleh diubah atau dihapus.
+
+
+1. TEMA
+--------------------------------------------------
+Game piksel bertema kehidupan di desa, terinspirasi
+dari Harvest Town dan Stardew Valley.
+Suasana desa sangat cozy dan menenangkan.
+
+
+2. HOMEPAGE (tampil sebelum masuk game)
+--------------------------------------------------
+(usulan)
+- Judul game dengan latar pemandangan desa
+- Tombol: Mulai Bermain, Lanjutkan, Pengaturan, Keluar
+- Animasi ringan: awan bergerak, daun berguguran
+- Musik latar yang lembut
+
+
+3. NPC DAN PEKERJAAN
+--------------------------------------------------
+Minimal 7 NPC, boleh ditambah jika diperlukan.
+Setiap NPC punya rumah atau toko masing-masing.
+
+(usulan)
+No  Nama        Pekerjaan       Tempat
+1   Pak Budi    Petani          Rumah di perkebunan
+2   Bu Sari     Peternak        Rumah dan kandang
+3   Mbak Rina   Pemilik toko    Toko serba ada
+4   Mas Dimas   Nelayan         Pondok di pantai
+5   Bu Ratna    Juru masak      Warung makan
+6   Pak Joko    Pandai besi     Bengkel
+7   Pak Harto   Kepala desa     Rumah di pusat desa
+8   Dokter Maya Dokter          Klinik
+
+
+4. AREA DESA
+--------------------------------------------------
+Area desa harus luas dan berada di luar ruangan.
+- Rumah warga
+- Perkebunan
+- Peternakan
+- Toko
+- Pusat desa
+- Pantai
+- Area lainnya, misalnya hutan, sungai, dan
+  taman (usulan)
+
+
+5. ASET TAMBAHAN
+--------------------------------------------------
+Tambahkan aset agar desa tidak terlalu kosong.
+
+(usulan)
+- Pohon, semak, bunga, batu
+- Pagar, lampu jalan, bangku, papan petunjuk
+- Sumur, air mancur, jembatan
+- Gerobak, tong, peti, jemuran
+- Ayam, sapi, kucing, kupu-kupu
+- Perahu, payung pantai, kerang
+
+
+6. TATA LETAK DESA
+--------------------------------------------------
+Layout desa harus terlihat rapi.
+
+(usulan)
+
+   [ HUTAN ]----------[ PETERNAKAN ]
+       |                    |
+   [ PERKEBUNAN ]----[ PUSAT DESA ]----[ TOKO ]
+                            |
+                     [ RUMAH WARGA ]
+                            |
+                        [ PANTAI ]
+
+- Pusat desa menjadi titik temu semua jalan
+- Jalan setapak menghubungkan setiap area
+- Jarak antarbangunan cukup lega
+
+==================================================

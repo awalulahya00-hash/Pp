@@ -1,0 +1,149 @@
+============================================================
+       STORYBOARD: KEHIDUPAN DI DESA (PIXEL LIFE SIM)
+============================================================
+
+
+SCENE 01 - HOMEPAGE & TITLE
+------------------------------------------------------------
+Tahap      : Pembuka (Loop)
+
+Visual     : Pemandangan desa cozy bergaya piksel dengan
+             latar langit hangat, siluet pohon, semak,
+             bunga, serta lampu jalan yang mulai menyala.
+
+Kamera     : Static wide shot dengan parallax ringan: awan
+             bergerak pelan dan daun berguguran.
+
+Audio      : Musik latar lembut bernuansa akustik/lo-fi;
+             efek angin tipis.
+
+UI         : Judul game di atas; tombol Mulai Bermain,
+             Lanjutkan, Pengaturan, Keluar.
+             Klik Mulai -> fade to black.
+
+
+SCENE 02 - ESTABLISHING SHOT DESA
+------------------------------------------------------------
+Tahap      : Transisi Masuk
+
+Visual     : Tampilan luar ruangan yang luas sesuai tata
+             letak: Pusat Desa di tengah sebagai titik temu
+             jalan setapak dengan jarak antarbangunan yang
+             lega.
+
+Kamera     : Pan/zoom-out perlahan dari air mancur/sumur
+             pusat desa ke arah cabang jalan.
+
+Audio      : Chime pembuka lembut; kicau burung dan
+             gemericik air mancur.
+
+UI         : Tooltip singkat arah navigasi; pemain mendapat
+             kendali karakter.
+
+
+SCENE 03 - PUSAT DESA & INTERAKSI WARGA
+------------------------------------------------------------
+Tahap      : Gameplay Awal
+
+Visual     : Pak Harto (Kepala Desa) di depan rumahnya di
+             pusat desa; bangku, papan petunjuk, tong,
+             peti, dan kupu-kupu beterbangan.
+
+Kamera     : Medium shot mengikuti pemain mendekati NPC;
+             idle bobbing pada karakter dan kupu-kupu.
+
+Audio      : Suara langkah di jalan setapak; blip dialog
+             khas game piksel.
+
+UI         : Kotak dialog sapaan & misi awal; ikon penunjuk
+             ke area lain.
+
+
+SCENE 04 - PERKEBUNAN & PETERNAKAN
+------------------------------------------------------------
+Tahap      : Eksplorasi Kiri-Atas
+
+Visual     : Cabang ke Perkebunan (Pak Budi) dan Peternakan
+             (Bu Sari beserta kandang, ayam, sapi, pagar,
+             dan gerobak).
+
+Kamera     : Tracking shot menyusuri jalan setapak; animasi
+             hewan merumput/berjalan.
+
+Audio      : Kokok ayam pelan, suara sapi, gemerisik
+             dedaunan.
+
+UI         : Prompt interaksi (panen/beri makan/bicara);
+             indikator waktu/stamina (opsional).
+
+
+SCENE 05 - AREA TOKO & LAYANAN
+------------------------------------------------------------
+Tahap      : Eksplorasi Kanan
+
+Visual     : Jalur ke Toko (Mbak Rina di toko serba ada),
+             ditambah usulan Bu Ratna (warung makan), Pak
+             Joko (bengkel), dan Dokter Maya (klinik).
+
+Kamera     : Cut ke medium-wide shot deretan fasad bangunan
+             dengan jemuran dan lampu jalan.
+
+Audio      : Denting lonceng pintu toko, suara palu samar
+             dari bengkel.
+
+UI         : Menu jual-beli/upgrade/layanan saat mendekati
+             pintu atau NPC.
+
+
+SCENE 06 - RUMAH WARGA & HUTAN
+------------------------------------------------------------
+Tahap      : Eksplorasi Sisi
+
+Visual     : Rumah Warga (kucing santai di beranda) di
+             selatan pusat desa, dan Hutan (pohon lebat,
+             batu, sungai, jembatan) di barat laut.
+
+Kamera     : Smooth pan melintasi jembatan kayu di atas
+             sungai.
+
+Audio      : Aliran air sungai, suara ranting, dengkuran
+             kucing.
+
+UI         : Spot pengumpulan bahan/istirahat; mini-map
+             (jika ada) menyorot area.
+
+
+SCENE 07 - PANTAI & PENUTUP LOOP
+------------------------------------------------------------
+Tahap      : Eksplorasi Selatan
+
+Visual     : Pantai dengan pondok Mas Dimas (nelayan),
+             perahu, payung pantai, dan kerang di pasir;
+             langit senja keemasan.
+
+Kamera     : Slow pull-back menghadap garis pantai saat
+             ombak menyapu.
+
+Audio      : Deburan ombak lembut berpadu melodi penutup
+             cozy.
+
+UI         : Notifikasi autosave / opsi lanjutkan aktivitas
+             bebas.
+
+
+============================================================
+CATATAN PRODUKSI SINGKAT
+============================================================
+* Konsistensi Tata Letak: Pastikan arah kamera di Scene
+  02-07 selaras dengan peta [HUTAN]-[PETERNAKAN],
+  [PERKEBUNAN]-[PUSAT DESA]-[TOKO], [RUMAH WARGA], dan
+  [PANTAI].
+
+* Kepadatan Aset: Sebarkan aset tambahan (pohon, semak,
+  bunga, batu, pagar, sumur, air mancur, gerobak, tong,
+  peti, jemuran, hewan, kerang) secara bertahap agar
+  foreground dan background tetap terbaca jelas.
+
+* Fleksibilitas NPC: Scene 05 dapat dipecah menjadi
+  beberapa panel terpisah jika ingin menampilkan seluruh
+  8 NPC secara merata.

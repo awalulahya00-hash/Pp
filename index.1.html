@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desa Teduh — Pixel Life Sim</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#1a2b1a;
+    font-family:'Courier New', monospace; }
+  #game { position:fixed; inset:0; display:block; }
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; top:10px; left:10px; color:#fff; font-size:14px;
+    background:rgba(20,30,20,.75); border:3px solid #6b4f2a; border-radius:8px;
+    padding:8px 12px; line-height:1.6; pointer-events:none; text-shadow:1px 1px #000; }
+  #hud b { color:#ffd75e; }
+  #staminaBar { width:130px; height:10px; background:#333; border:2px solid #000; border-radius:5px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  #staminaFill { height:100%; background:linear-gradient(#8ee06a,#4da53a); width:100%; }
+  #tas { position:fixed; top:10px; right:10px; color:#fff; font-size:13px;
+    background:rgba(20,30,20,.75); border:3px solid #6b4f2a; border-radius:8px;
+    padding:8px 12px; line-height:1.6; pointer-events:none; text-shadow:1px 1px #000; max-width:220px; }
+  #misi { position:fixed; bottom:90px; right:10px; color:#ffe9a8; font-size:13px;
+    background:rgba(20,30,20,.75); border:3px solid #6b4f2a; border-radius:8px;
+    padding:8px 12px; pointer-events:none; text-shadow:1px 1px #000; max-width:260px; }
+  /* ---------- Dialog & prompt ---------- */
+  #prompt { position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    color:#fff; background:rgba(20,30,20,.85); border:3px solid #6b4f2a; border-radius:8px;
+    padding:6px 14px; font-size:14px; display:none; pointer-events:none; text-shadow:1px 1px #000; }
+  #dialog { position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    width:min(680px, 92vw); background:#fffbe8; border:4px solid #6b4f2a; border-radius:10px;
+    padding:14px 18px; font-size:15px; color:#3a2c14; display:none; cursor:pointer;
+    box-shadow:0 6px 0 rgba(0,0,0,.35); }
+  #dialog .nama { font-weight:bold; color:#8a5a1e; margin-bottom:4px; }
+  #dialog .lanjut { font-size:12px; color:#999; margin-top:6px; }
+  /* ---------- Menu aksi ---------- */
+  #aksi { position:fixed; bottom:70px; left:50%; transform:translateX(-50%);
+    display:none; gap:8px; flex-wrap:wrap; justify-content:center; max-width:90vw; }
+  #aksi button { font-family:inherit; font-size:13px; padding:8px 12px; cursor:pointer;
+    background:#fffbe8; border:3px solid #6b4f2a; border-radius:8px; color:#3a2c14; }
+  #aksi button:hover { background:#ffe9a8; }
+  /* ---------- Judul ---------- */
+  #judul { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; background:rgba(15,25,15,.9); z-index:50; transition:opacity .6s; }
+  #judul h1 { color:#ffd75e; font-size:52px; letter-spacing:4px; text-shadow:4px 4px #6b4f2a; margin-bottom:8px; }
+  #judul p { color:#bfe3b4; margin-bottom:30px; font-size:16px; }
+  #judul button { font-family:inherit; font-size:18px; padding:12px 34px; margin:6px; cursor:pointer;
+    background:#fffbe8; border:4px solid #6b4f2a; border-radius:10px; color:#3a2c14; }
+  #judul button:hover { background:#ffe9a8; }
+  /* ---------- Error overlay (anti green-screen diam-diam) ---------- */
+  #err { position:fixed; inset:0; display:none; background:#2b1a1a; color:#ffd7d7;
+    padding:30px; font-size:14px; z-index:99; white-space:pre-wrap; overflow:auto; }
+  #areaToast { position:fixed; top:70px; left:50%; transform:translateX(-50%);
+    color:#fff; font-size:18px; text-shadow:2px 2px #000; opacity:0; transition:opacity .5s; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  🌾 Hari <b id="hHari">1</b> &nbsp; 🕒 <b id="hJam">07:00</b><br>
+  🪙 Koin: <b id="hKoin">100</b><br>
+  ⚡ Stamina: <span id="staminaBar"><span id="staminaFill"></span></span><br>
+  📍 <b id="hArea">Pusat desa</b>
+</div>
+
+<div id="tas"></div>
+<div id="misi"></div>
+<div id="areaToast"></div>
+<div id="prompt"></div>
+<div id="dialog"><div class="nama"></div><div class="teks"></div><div class="lanjut">klik untuk lanjut</div></div>
+<div id="aksi"></div>
+
+<div id="judul">
+  <h1>DESA TEDUH</h1>
+  <p>~ pixel life sim ~</p>
+  <button id="btnMulai">▶ Mulai Bermain</button>
+  <button id="btnLanjut">⟳ Lanjutkan</button>
+  <div style="color:#8fae86;font-size:13px;margin-top:24px;max-width:420px;text-align:center;line-height:1.7">
+    Gerak: WASD / panah &nbsp;•&nbsp; Interaksi: spasi / klik tombol aksi<br>
+    T: tidur &nbsp;•&nbsp; M: makan &nbsp;•&nbsp; 1-6: petak kebun
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script src="./logika-game.js"></script>
+<script>
+/* =========================================================
+   DESA TEDUH - renderer (Three.js)
+   Anti "layar hijau doang":
+   - tak ada aset eksternal; semua tekstur digambar via canvas
+   - kamera & lampu diinisialisasi sebelum loop, dengan pengaman
+   - error apa pun ditampilkan di layar, bukan layar diam
+   ========================================================= */
+window.addEventListener('error', e => {
+  const el = document.getElementById('err');
+  el.style.display = 'block';
+  el.textContent = 'Terjadi error (bukan green screen diam-diam lagi):\n\n' +
+    (e.message || e.error) + '\n\n' + (e.error && e.error.stack ? e.error.stack : '');
+});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (typeof THREE === 'undefined') throw new Error('Three.js gagal dimuat (cek koneksi/CDN).');
+
+  const game = new GameDesa();
+  const NPC = GameDesa.NPC;
+
+  /* ---------- dasar scene ---------- */
+  const canvas = document.getElementById('game');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setClearColor(0x87b5e0);            // langit, BUKAN hijau — hijau cuma rumput
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x87b5e0, 60, 160);
+
+  // KAMERA: perspektif isometrik-ringan, dipasang SEKALIGUS di sini
+  const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400);
+  const CAM_OFFSET = new THREE.Vector3(0, 26, 22);   // posisi relatif terhadap pemain
+  camera.position.copy(CAM_OFFSET);
+  camera.lookAt(0, 0, 0);
+
+  const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x5a7a4a, 0.9);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffe9b0, 1.0);
+  sun.position.set(30, 50, 20);
+  scene.add(sun);
+
+  /* ---------- tekstur prosedural ---------- */
+  function texCanvas(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter;
+    return t;
+  }
+  function kotak(ctx, x, y, w, h, warna) { ctx.fillStyle = warna; ctx.fillRect(x, y, w, h); }
+
+  // rumput: hijau dengan bintik acak (deterministik)
+  const grassTex = texCanvas(256, 256, (ctx) => {
+    kotak(ctx, 0, 0, 256, 256, '#6fae4e');
+    let seed = 42;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) {
+      const g = 140 + rnd() * 60;
+      kotak(ctx, rnd() * 256, rnd() * 256, 3, 3, 'rgb(' + (g - 60) + ',' + g + ',' + (g - 80) + ')');
+    }
+  });
+  grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
+  grassTex.repeat.set(30, 30);
+
+  const pathTex = texCanvas(64, 64, (ctx) => {
+    kotak(ctx, 0, 0, 64, 64, '#c9a86f');
+    for (let i = 0; i < 40; i++) kotak(ctx, (i * 17) % 60, (i * 29) % 60, 4, 3, '#b8955c');
+  });
+  pathTex.wrapS = pathTex.wrapT = THREE.RepeatWrapping;
+
+  const sandTex = texCanvas(64, 64, (ctx) => {
+    kotak(ctx, 0, 0, 64, 64, '#ecd9a0');
+    for (let i = 0; i < 50; i++) kotak(ctx, (i * 13) % 60, (i * 23) % 60, 3, 3, '#dcc488');
+  });
+  sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping;
+  sandTex.repeat.set(14, 4);
+
+  const waterTex = texCanvas(64, 64, (ctx) => {
+    kotak(ctx, 0, 0, 64, 64, '#4aa3c7');
+    ctx.strokeStyle = '#7cc4de'; ctx.lineWidth = 2;
+    for (let y = 6; y < 64; y += 12) {
+      ctx.beginPath();
+      for (let x = 0; x <= 64; x += 8) ctx.lineTo(x, y + Math.sin(x / 6) * 2);
+      ctx.stroke();
+    }
+  });
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  waterTex.repeat.set(2, 20);
+
+  /* ---------- tanah & air ---------- */
+  const tanah = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 200),
+    new THREE.MeshLambertMaterial({ map: grassTex })
+  );
+  tanah.rotation.x = -Math.PI / 2;
+  scene.add(tanah);
+
+  // sungai (x 22..28)
+  const sungai = new THREE.Mesh(
+    new THREE.PlaneGeometry(6, 60),
+    new THREE.MeshLambertMaterial({ map: waterTex })
+  );
+  sungai.rotation.x = -Math.PI / 2;
+  sungai.position.set(25, 0.02, -4);
+  scene.add(sungai);
+
+  // pantai (z 16..23)
+  const pantai = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 8),
+    new THREE.MeshLambertMaterial({ map: sandTex })
+  );
+  pantai.rotation.x = -Math.PI / 2;
+  pantai.position.set(0, 0.02, 19.5);
+  scene.add(pantai);
+
+  // jembatan kayu menyeberangi sungai
+  const jembatan = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 0.4, 3),
+    new THREE.MeshLambertMaterial({ color: 0x8a6239 })
+  );
+  jembatan.position.set(25, 0.25, 2);
+  scene.add(jembatan);
+
+  /* ---------- jalan setapak dari titik-titik ---------- */
+  function jalan(ax, az, bx, bz, lebar) {
+    const dx = bx - ax, dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(len, lebar),
+      new THREE.MeshLambertMaterial({ map: pathTex })
+    );
+    m.material.map.repeat.set(len / 4, 1);
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = -Math.atan2(dz, dx);
+    m.position.set((ax + bx) / 2, 0.03, (az + bz) / 2);
+    scene.add(m);
+  }
+  // jaringan jalan: pusat(0,0) ke semua area
+  jalan(0, 0, 0, 17, 2.4);            // ke rumah warga & pantai
+  jalan(0, 0, 14, 0, 2.4);            // ke toko
+  jalan(14, 0, 25, 0, 2);             // toko -> jembatan
+  jalan(25, 0, 25, 16, 2);            // jembatan -> pantai (Mas Dimas)
+  jalan(0, 0, -12, 0, 2.4);           // ke bengkel/klinik
+  jalan(-12, 0, -24, 8, 2.2);         // ke perkebunan
+  jalan(-12, 0, -22, -8, 2.2);        // ke peternakan
+  jalan(-22, -8, -24, 4, 2);          // peternakan <-> perkebunan
+  jalan(-24, 8, -28, -14, 2.2);       // ke hutan
+
+  /* ---------- pembangun objek sederhana ---------- */
+  const M = {
+    kayu: 0x8a6239, kayuTua: 0x6b4f2a, atapMerah: 0xb5483a, atapCoklat: 0x7a4a2b,
+    dinding: 0xe8d8b0, dinding2: 0xd8c9a8, putih: 0xf5f0e0, batu: 0x9a9a92,
+    daun: 0x3e7d33, daun2: 0x4f9a3f, bungaMerah: 0xe05a5a, bungaKuning: 0xf2d34e
+  };
+  function kotak3(w, h, d, warna, x, y, z, grp) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshLambertMaterial({ color: warna }));
+    m.position.set(x, y, z);
+    (grp || scene).add(m);
+    return m;
+  }
+  function atap(ukuran, tinggi, warna, x, y, z, grp) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(ukuran, tinggi, 4),
+      new THREE.MeshLambertMaterial({ color: warna }));
+    m.rotation.y = Math.PI / 4;
+    m.position.set(x, y, z);
+    (grp || scene).add(m);
+    return m;
+  }
+  function rumah(x, z, opt) {
+    opt = opt || {};
+    const g = new THREE.Group();
+    const w = opt.w || 4.4, d = opt.d || 3.8, t = opt.tinggi || 2.2;
+    kotak3(w, t, d, opt.dinding || M.dinding, 0, t / 2, 0, g);                 // badan
+    atap(Math.max(w, d) * 0.85, 1.6, opt.atap || M.atapMerah, 0, t + 0.8, 0, g); // atap
+    kotak3(1.0, 1.6, 0.15, M.kayuTua, 0, 0.8, d / 2 + 0.02, g);                // pintu
+    kotak3(0.8, 0.8, 0.12, 0xbfe3ee, -w / 4, 1.4, d / 2 + 0.02, g);            // jendela
+    kotak3(0.8, 0.8, 0.12, 0xbfe3ee, w / 4, 1.4, d / 2 + 0.02, g);
+    if (opt.papan) {                                                           // papan nama
+      kotak3(1.6, 0.7, 0.1, 0xf5e6b8, 0, t + 0.4, d / 2 + 0.1, g);
+    }
+    g.position.set(x, 0, z);
+    if (opt.rot) g.rotation.y = opt.rot;
+    scene.add(g);
+    return g;
+  }
+  function pohon(x, z, besar) {
+    const g = new THREE.Group();
+    const s = besar || 1;
+    kotak3(0.5 * s, 1.6 * s, 0.5 * s, M.kayuTua, 0, 0.8 * s, 0, g);
+    const daun = new THREE.Mesh(new THREE.ConeGeometry(1.5 * s, 2.6 * s, 6),
+      new THREE.MeshLambertMaterial({ color: M.daun }));
+    daun.position.y = 2.6 * s; g.add(daun);
+    const daun2 = new THREE.Mesh(new THREE.ConeGeometry(1.1 * s, 1.8 * s, 6),
+      new THREE.MeshLambertMaterial({ color: M.daun2 }));
+    daun2.position.y = 3.6 * s; g.add(daun2);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+  function pagar(x, z, panjang, vertikal) {
+    const g = new THREE.Group();
+    const n = Math.floor(panjang / 1.4);
+    for (let i = 0; i <= n; i++) {
+      const off = -panjang / 2 + i * (panjang / n);
+      kotak3(0.18, 1.0, 0.18, M.kayu, vertikal ? 0 : off, 0.5, vertikal ? off : 0, g);
+    }
+    kotak3(vertikal ? 0.1 : panjang, 0.12, vertikal ? panjang : 0.1, M.kayu, 0, 0.8, 0, g);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+  function lampuJalan(x, z) {
+    const g = new THREE.Group();
+    kotak3(0.15, 2.6, 0.15, 0x3c3c44, 0, 1.3, 0, g);
+    kotak3(0.5, 0.5, 0.5, 0xffe28a, 0, 2.7, 0, g);
+    g.position.set(x, 0, z); scene.add(g); return g;
+  }
+  function bangku(x, z, rot) {
+    const g = new THREE.Group();
+    kotak3(1.6, 0.12, 0.5, M.kayu, 0, 0.45, 0, g);
+    kotak3(1.6, 0.5, 0.12, M.kayu, 0, 0.75, -0.22, g);
+    kotak3(0.12, 0.45, 0.4, M.kayuTua, -0.65, 0.22, 0, g);
+    kotak3(0.12, 0.45, 0.4, M.kayuTua, 0.65, 0.22, 0, g);
+    g.position.set(x, 0, z); if (rot) g.rotation.y = rot;
+    scene.add(g); return g;
+  }
+  function sumur(x, z) {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.8, 10),
+      new THREE.MeshLambertMaterial({ color: M.batu }));
+    ring.position.y = 0.4; g.add(ring);
+    kotak3(0.15, 1.8, 0.15, M.kayuTua, -0.8, 1.2, 0, g);
+    kotak3(0.15, 1.8, 0.15, M.kayuTua, 0.8, 1.2, 0, g);
+    const a = atap(1.3, 0.9, M.atapCoklat, 0, 2.2, 0, g);
+    a.rotation.y = 0;
+    g.position.set(x, 0, z); scene.add(g); return g;
+  }
+  function airMancur(x, z) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.5, 12),
+      new THREE.MeshLambertMaterial({ color: M.batu }));
+    b.position.y = 0.25; g.add(b);
+    const air = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.1, 12),
+      new THREE.MeshLambertMaterial({ color: 0x6fd0e8 }));
+    air.position.y = 0.52; g.add(air);
+    kotak3(0.3, 1.4, 0.3, M.batu, 0, 1, 0, g);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.3, 8),
+      new THREE.MeshLambertMaterial({ color: 0x6fd0e8 }));
+    t.position.y = 1.75; g.add(t);
+    g.position.set(x, 0, z); scene.add(g); return g;
+  }
+  function hewan(x, z, warna, skala, bentuk) {
+    const g = new THREE.Group();
+    const s = skala || 1;
+    if (bentuk === 'ayam') {
+      kotak3(0.5 * s, 0.4 * s, 0.6 * s, warna, 0, 0.35 * s, 0, g);
+      kotak3(0.28 * s, 0.28 * s, 0.28 * s, warna, 0, 0.6 * s, 0.32 * s, g);
+      kotak3(0.1 * s, 0.1 * s, 0.14 * s, 0xf2a541, 0, 0.58 * s, 0.5 * s, g);
+    } else if (bentuk === 'sapi') {
+      kotak3(1.3 * s, 0.8 * s, 0.7 * s, warna, 0, 0.7 * s, 0, g);
+      kotak3(0.45 * s, 0.45 * s, 0.45 * s, 0xf5f0e0, 0, 0.95 * s, 0.75 * s, g);
+      for (const [lx, lz] of [[-0.45, -0.2], [0.45, -0.2], [-0.45, 0.2], [0.45, 0.2]])
+        kotak3(0.14 * s, 0.5 * s, 0.14 * s, 0x4a3524, lx * s, 0.25 * s, lz * s, g);
+    } else { // kucing
+      kotak3(0.4 * s, 0.35 * s, 0.6 * s, warna, 0, 0.3 * s, 0, g);
+      kotak3(0.3 * s, 0.3 * s, 0.3 * s, warna, 0, 0.5 * s, 0.3 * s, g);
+      kotak3(0.08 * s, 0.14 * s, 0.08 * s, warna, -0.1 * s, 0.68 * s, 0.3 * s, g);
+      kotak3(0.08 * s, 0.14 * s, 0.08 * s, warna, 0.1 * s, 0.68 * s, 0.3 * s, g);
+    }
+    g.position.set(x, 0, z);
+    g.userData.wander = { x, z, t: Math.random() * 6 };
+    scene.add(g);
+    return g;
+  }
+
+  /* ---------- BANGUN DESA sesuai tata letak konsep ----------
+     [ HUTAN ]------[ PETERNAKAN ]
+         |                |
+     [ PERKEBUNAN ]-[ PUSAT DESA ]-[ TOKO ]
+                         |
+                   [ RUMAH WARGA ]
+                         |
+                      [ PANTAI ]                          */
+
+  // Pusat desa
+  airMancur(0, 0);
+  sumur(-4, 3);
+  bangku(3.5, 2.5, 0.4); bangku(-3, -3, -0.6);
+  lampuJalan(4, -4); lampuJalan(-5, 5);
+  rumah(0, -8, { dinding: M.dinding2, atap: M.atapMerah, papan: true });   // Rumah Pak Harto
+  rumah(-9, 12, { atap: M.atapCoklat });                                    // Rumah warga 1
+  rumah(9, 12, { atap: M.atapCoklat });                                     // Rumah warga 2
+  pagar(-9, 14.2, 6, false); pagar(9, 14.2, 6, false);
+  hewan(-10, 12.8, 0xe8a34e, 0.8);                                          // kucing
+
+  // Toko & layanan (timur)
+  rumah(14, -4, { w: 5.4, dinding: 0xf2e3c0, atap: 0xc9563c, papan: true }); // Toko Mbak Rina
+  rumah(14, 8, { dinding: 0xf5d9a8, atap: M.atapCoklat, papan: true });      // Warung Bu Ratna
+  rumah(-14, -4, { dinding: 0xb9b2a4, atap: 0x55606e, papan: true });        // Bengkel Pak Joko
+  rumah(-14, 8, { dinding: M.putih, atap: 0x6fa8c9, papan: true });          // Klinik Dokter Maya
+  kotak3(1.2, 1.2, 1.2, 0x6b4f2a, 16.5, 0.6, -6);   // peti kayu
+  kotak3(0.9, 0.9, 0.9, 0x8a6239, 17.6, 0.45, -5.4); // tong
+
+  // Perkebunan (barat)
+  rumah(-28, 12, { dinding: 0xd8c9a8, atap: M.atapCoklat });                 // Rumah Pak Budi
+  pagar(-22, 5.2, 12, false); pagar(-22, 12.4, 12, false);
+  pagar(-28.2, 8.8, 7.4, true); pagar(-15.8, 8.8, 7.4, true);
+  // 6 petak tanah
+  const petak = [];
+  for (let i = 0; i < 6; i++) {
+    const px = -26 + (i % 3) * 4, pz = 7 + Math.floor(i / 3) * 3.4;
+    const tanahPetak = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.25, 2.2),
+      new THREE.MeshLambertMaterial({ color: 0x6b4a2f }));
+    tanahPetak.position.set(px, 0.12, pz);
+    scene.add(tanahPetak);
+    const wortel = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 5),
+      new THREE.MeshLambertMaterial({ color: 0xe8792e }));
+    wortel.position.set(px, 0.6, pz);
+    wortel.visible = false;
+    scene.add(wortel);
+    petak.push({ tanah: tanahPetak, wortel, index: i });
+  }
+
+  // Peternakan (barat laut)
+  rumah(-26, -12, { dinding: 0xe0d0b0, atap: 0x8a4a3a });                    // Rumah & kandang Bu Sari
+  pagar(-22, -6.5, 10, false); pagar(-22, -12.5, 10, false);
+  pagar(-27, -9.5, 6, true);
+  kotak3(3, 1.6, 2.4, 0xb5483a, -24, 0.8, -9.5);                              // kandang
+  hewan(-20, -8.5, 0xf5f0e0, 1, 'ayam');
+  hewan(-19, -10.5, 0xd8a13c, 1, 'ayam');
+  hewan(-24.5, -5.5, 0xf5f0e0, 1.1, 'sapi');
+
+  // Hutan (utara)
+  let sd = 7;
+  const rnd2 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {
+    pohon(-30 + rnd2() * 20, -26 + rnd2() * 13, 0.8 + rnd2() * 0.7);
+  }
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + rnd2() * 0.4),
+      new THREE.MeshLambertMaterial({ color: M.batu }));
+    b.position.set(-28 + rnd2() * 16, 0.4, -24 + rnd2() * 10);
+    scene.add(b);
+  }
+
+  // Sungai (garis pohon di tepinya)
+  for (let z = -28; z <= 12; z += 4) { pohon(21.2, z, 0.7); pohotFix(28.8, z + 2, 0.7); }
+  function pohotFix(x, z, s) { pohon(x, z, s); }
+
+  // Pantai (selatan)
+  rumah(10, 19, { dinding: 0xd8c9a8, atap: M.atapCoklat, papan: true });     // Pondok Mas Dimas
+  // perahu
+  const perahu = new THREE.Group();
+  kotak3(2.6, 0.5, 1.1, M.kayuTua, 0, 0.25, 0, perahu);
+  kotak3(0.2, 1.6, 0.2, M.kayu, 0, 0.9, 0, perahu);
+  kotak3(1.7, 1.0, 0.08, 0xe05a5a, 0.55, 1.1, 0, perahu);
+  perahu.position.set(17, 0, 18.5);
+  perahu.rotation.y = 0.5;
+  scene.add(perahu);
+  // payung pantai
+  kotak3(0.12, 2.2, 0.12, M.putih, 21, 1.1, 18);
+  const payung = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.8, 8),
+    new THREE.MeshLambertMaterial({ color: 0xe05a5a }));
+  payung.position.set(21, 2.3, 18); scene.add(payung);
+  // kerang
+  for (let i = 0; i < 5; i++) {
+    const k = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5, 0, Math.PI),
+      new THREE.MeshLambertMaterial({ color: 0xf2e3d5 }));
+    k.position.set(-6 + i * 4.5, 0.1, 17.5 + (i % 2) * 2);
+    scene.add(k);
+  }
+
+  // penghijauan umum
+  for (let i = 0; i < 18; i++) {
+    const x = -6 + rnd2() * 30, z = -14 + rnd2() * 26;
+    if (Math.abs(x) < 6 && Math.abs(z) < 6) continue;
+    if (x > 8 && x < 20 && z > -6 && z < 10) continue;
+    pohon(x, z, 0.5 + rnd2() * 0.4);
+  }
+  for (let i = 0; i < 24; i++) {
+    const g = new THREE.Group();
+    kotak3(0.5, 0.4, 0.5, rnd2() > 0.5 ? M.daun2 : M.daun, 0, 0.2, 0, g);
+    if (rnd2() > 0.5) kotak3(0.18, 0.18, 0.18, rnd2() > 0.5 ? M.bungaMerah : M.bungaKuning, 0, 0.5, 0, g);
+    g.position.set(-32 + rnd2() * 64, 0, -27 + rnd2() * 42);
+    scene.add(g);
+  }
+
+  /* ---------- karakter (pemain & NPC) ---------- */
+  function wajahTex(warnaRambut, warnaBaju, aksen) {
+    return texCanvas(64, 96, (ctx) => {
+      kotak(ctx, 16, 0, 32, 44, warnaBaju);          // badan
+      kotak(ctx, 20, 4, 24, 10, aksen);              // aksen baju
+      kotak(ctx, 20, 44, 24, 22, '#f2c99a');         // kepala
+      kotak(ctx, 18, 40, 28, 8, warnaRambut);        // rambut
+      kotak(ctx, 24, 52, 5, 5, '#2b2b2b');           // mata kiri
+      kotak(ctx, 35, 52, 5, 5, '#2b2b2b');           // mata kanan
+      kotak(ctx, 28, 62, 8, 3, '#c96a5a');           // mulut
+      kotak(ctx, 16, 66, 10, 14, '#5a4632');         // kaki kiri
+      kotak(ctx, 38, 66, 10, 14, '#5a4632');         // kaki kanan
+    });
+  }
+  function karakter(warnaRambut, warnaBaju, aksen) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8),
+      new THREE.MeshLambertMaterial({ map: wajahTex(warnaRambut, warnaBaju, aksen), transparent: true }));
+    m.position.y = 1.0;
+    g.add(m);
+    g.userData.mesh = m;
+    scene.add(g);
+    return g;
+  }
+  function labelNama(teks, warna) {
+    const t = texCanvas(256, 48, (ctx) => {
+      ctx.font = 'bold 26px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillText(teks, 130, 34);
+      ctx.fillStyle = warna || '#fff';
+      ctx.fillText(teks, 128, 32);
+    });
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true }));
+    s.scale.set(3.2, 0.6, 1);
+    return s;
+  }
+
+  // pemain
+  const pemain = karakter('#6b4f2a', '#4a7ac9', '#ffd75e');
+  pemain.position.set(game.s.x, 0, game.s.z);
+
+  // NPC dari data logika-game.js (posisi & nama selalu sinkron)
+  const npcGrafis = {};
+  const SKIN_NPC = {
+    harto: ['#7a7a7a', '#8a5a1e', '#e8d8b0'], rina: ['#3a2c1c', '#c9563c', '#f2d34e'],
+    ratna: ['#5a4632', '#d9873c', '#fffbe8'], joko: ['#2b2b2b', '#55606e', '#b9b2a4'],
+    maya: ['#2b2b2b', '#f5f0e0', '#6fa8c9'], budi: ['#6b4f2a', '#7a9a4a', '#e8d8b0'],
+    sari: ['#8a6239', '#c9788a', '#fffbe8'], dimas: ['#3a2c1c', '#4a7a9a', '#f2e3c0']
+  };
+  for (const id of Object.keys(NPC)) {
+    const n = NPC[id];
+    const g = karakter(...SKIN_NPC[id]);
+    g.position.set(n.x, 0, n.z);
+    const lbl = labelNama(n.nama);
+    lbl.position.y = 2.4;
+    g.add(lbl);
+    npcGrafis[id] = g;
+  }
+  // ayam berkeliaran di peternakan sudah dibuat; sapi juga.
+
+  /* ---------- input ---------- */
+  const keys = {};
+  addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === ' ') { e.preventDefault(); interaksiUtama(); }
+    if (e.key.toLowerCase() === 't') lakukan('tidur');
+    if (e.key.toLowerCase() === 'm') lakukan('makan');
+    if (e.key >= '1' && e.key <= '6') {
+      const i = +e.key - 1;
+      if (game.area() === 'Perkebunan') lakukan(game.s.lahan[i] == null ? 'tanam:' + i : 'panen:' + i);
+    }
+  });
+  addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  /* ---------- UI: dialog, prompt, aksi ---------- */
+  const elDialog = document.getElementById('dialog');
+  const elPrompt = document.getElementById('prompt');
+  const elAksi = document.getElementById('aksi');
+  elDialog.addEventListener('click', () => { elDialog.style.display = 'none'; });
+
+  function dialog(nama, teks) {
+    elDialog.querySelector('.nama').textContent = nama || '';
+    elDialog.querySelector('.teks').textContent = teks;
+    elDialog.style.display = 'block';
+    clearTimeout(dialog._t);
+    dialog._t = setTimeout(() => { elDialog.style.display = 'none'; }, 6000);
+  }
+  function lakukan(perintah) {
+    let r;
+    const [cmd, arg] = perintah.split(':');
+    switch (cmd) {
+      case 'bicara': r = game.bicara(); break;
+      case 'beli': r = game.beli(arg); break;
+      case 'jual': r = game.jual(arg); break;
+      case 'makan': r = game.makan(); break;
+      case 'asah': r = game.asahKapak(); break;
+      case 'berobat': r = game.berobat(); break;
+      case 'tanam': r = game.tanam(+arg); break;
+      case 'panen': r = game.panen(+arg); break;
+      case 'beriMakan': r = game.beriMakan(); break;
+      case 'ambilTelur': r = game.ambilTelur(); break;
+      case 'pancing': r = game.pancing(); break;
+      case 'tebang': r = game.tebang(); break;
+      case 'tidur': r = game.tidur(); break;
+      case 'simpan':
+        localStorage.setItem('desaTeduhSave', game.simpan());
+        r = { ok: true, pesan: 'Permainan disimpan.' }; break;
+      default: r = { ok: false, pesan: '???' };
+    }
+    dialog(cmd === 'bicara' ? '' : (r.ok ? '✔' : '✖'), r.pesan);
+    syncUI();
+  }
+  function interaksiUtama() {
+    const id = game.npcDekat();
+    if (id) { lakukan('bicara'); return; }
+    const a = game.area();
+    if (a === 'Pantai') lakukan('pancing');
+    else if (a === 'Hutan') lakuhanSafe();
+    else dialog('', 'Tidak ada yang bisa diinteraksi di sini.');
+  }
+  function lakuhanSafe() { lakukan('tebang'); }
+
+  function tombolAksi() {
+    const a = game.area();
+    const id = game.npcDekat();
+    const b = [];
+    if (id) b.push(['bicara', '💬 Bicara (' + NPC[id].nama + ')']);
+    if (a === 'Perkebunan') {
+      for (let i = 0; i < 6; i++) {
+        const st = game.s.lahan[i];
+        if (st == null) b.push(['tanam:' + i, '🌱 Tanam petak ' + (i + 1)]);
+        else if (game.totalJam - st >= 24) b.push(['panen:' + i, '🥕 Panen petak ' + (i + 1)]);
+      }
+    }
+    if (a === 'Peternakan') {
+      b.push(['beriMakan', '🌾 Beri makan']);
+      b.push(['ambilTelur', '🥚 Ambil telur']);
+    }
+    if (a === 'Pantai') b.push(['pancing', '🎣 Memancing']);
+    if (a === 'Hutan') b.push(['tebang', '🪓 Tebang kayu']);
+    if (id === 'rina') {
+      for (const brg of Object.keys(GameDesa.HARGA_BELI).filter(x => x !== 'makanan'))
+        b.push(['beli:' + brg, 'Beli ' + brg + ' (' + GameDesa.HARGA_BELI[brg] + 'k)']);
+      for (const brg of Object.keys(GameDesa.HARGA_JUAL))
+        if (game.s.tas[brg]) b.push(['jual:' + brg, 'Jual ' + brg + ' (+' + GameDesa.HARGA_JUAL[brg] + 'k)']);
+    }
+    if (id === 'ratna') b.push(['beli:makanan', 'Beli makanan (25k)']);
+    if (id === 'joko') b.push(['asah', '⚒ Asah kapak (' + 80 * game.s.kapak + 'k)']);
+    if (id === 'maya') b.push(['berobat', '💊 Berobat (40k)']);
+    b.push(['makan', '🍲 Makan']);
+    b.push(['tidur', '😴 Tidur']);
+    b.push(['simpan', '💾 Simpan']);
+    elAksi.innerHTML = '';
+    for (const [cmd, label] of b.slice(0, 10)) {
+      const bt = document.createElement('button');
+      bt.textContent = label;
+      bt.onclick = () => lakukan(cmd);
+      elAksi.appendChild(bt);
+    }
+    elAksi.style.display = b.length ? 'flex' : 'none';
+    // prompt
+    if (id) elPrompt.textContent = 'Spasi: bicara dengan ' + NPC[id].nama;
+    else if (a === 'Pantai') elPrompt.textContent = 'Spasi: memancing';
+    else if (a === 'Hutan') elPrompt.textContent = 'Spasi: tebang kayu';
+    else elPrompt.textContent = '';
+    elPrompt.style.display = elPrompt.textContent ? 'block' : 'none';
+  }
+
+  /* ---------- HUD ---------- */
+  function syncUI() {
+    const s = game.s;
+    document.getElementById('hHari').textContent = s.hari;
+    const j = Math.floor(s.jam), m = Math.floor((s.jam - j) * 60);
+    document.getElementById('hJam').textContent = String(j).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    document.getElementById('hKoin').textContent = s.koin;
+    document.getElementById('staminaFill').style.width = s.stamina + '%';
+    document.getElementById('hArea').textContent = game.area();
+    document.getElementById('tas').innerHTML =
+      '🎒 Tas: ' + Object.entries(s.tas).filter(([, v]) => v > 0)
+        .map(([k, v]) => k + '×' + v).join(', ');
+    const misi = game.misiAktif();
+    document.getElementById('misi').innerHTML = '<b>Misi:</b> ' + (misi
+      ? misi.judul + ' (' + Math.min(misi.nilai(s), misi.target) + '/' + misi.target + ') — hadiah ' + misi.hadiah + ' koin'
+      : 'Semua misi selesai. 🎉') +
+      (s.misiSelesai.length ? '<br><span style="color:#9fd48a">✔ ' + s.misiSelesai.length + ' misi selesai</span>' : '');
+    // petak kebun
+    petak.forEach(p => {
+      p.wortel.visible = s.lahan[p.index] != null && (game.totalJam - s.lahan[p.index] >= 24);
+    });
+  }
+
+  /* ---------- layar judul ---------- */
+  const elJudul = document.getElementById('judul');
+  document.getElementById('btnMulai').onclick = () => {
+    game.baru(); elJudul.style.opacity = 0;
+    setTimeout(() => elJudul.style.display = 'none', 600);
+    dialog('', 'Selamat datang di Desa Teduh! Kenali 8 warga desa.');
+    syncUI();
+  };
+  document.getElementById('btnLanjut').onclick = () => {
+    const sv = localStorage.getItem('desaTeduhSave');
+    if (sv && game.muat(sv)) dialog('', 'Permainan dimuat. Selamat datang kembali!');
+    else dialog('', 'Tidak ada simpanan yang valid.');
+    pemain.position.set(game.s.x, 0, game.s.z);
+    elJudul.style.opacity = 0;
+    setTimeout(() => elJudul.style.display = 'none', 600);
+    syncUI();
+  };
+
+  /* ---------- area toast ---------- */
+  let areaLama = '';
+  const elToast = document.getElementById('areaToast');
+  function cekArea() {
+    const a = game.area();
+    if (a !== areaLama) {
+      areaLama = a;
+      elToast.textContent = '— ' + a + ' —';
+      elToast.style.opacity = 1;
+      setTimeout(() => elToast.style.opacity = 0, 1800);
+      tombolAksi();
+    }
+  }
+
+  /* ---------- loop utama ---------- */
+  const clock = new THREE.Clock();
+  const KECEPATAN = 7;
+  const arah = new THREE.Vector3();
+  const musuhHewan = [];
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1);
+
+    // waktu game: 20 detik nyata = 1 jam desa
+    game.update(dt);
+    cekArea();
+
+    // gerak pemain
+    arah.set(0, 0, 0);
+    if (keys['w'] || keys['arrowup']) arah.z -= 1;
+    if (keys['s'] || keys['arrowdown']) arah.z += 1;
+    if (keys['a'] || keys['arrowleft']) arah.x -= 1;
+    if (keys['d'] || keys['arrowright']) arah.x += 1;
+    if (arah.lengthSq() > 0) {
+      arah.normalize();
+      let nx = pemain.position.x + arah.x * KECEPATAN * dt;
+      let nz = pemain.position.z + arah.z * KECEPATAN * dt;
+      nx = Math.max(-33, Math.min(33, nx));      // pagar dunia
+      nz = Math.max(-28, Math.min(21, nz));
+      // sungai hanya bisa diseberangi lewat jembatan (z 0.5..3.5)
+      if (nx > 22 && nx < 28 && !(nz > 0.5 && nz < 3.5)) {
+        if (pemain.position.x <= 22) nx = 22;
+        else if (pemain.position.x >= 28) nx = 28;
+        else nx = pemain.position.x;
+      }
+      pemain.position.x = nx; pemain.position.z = nz;
+      game.pindah(nx, nz);
+      pemain.userData.mesh.rotation.y = Math.atan2(arah.x, arah.z);
+      // animasi langkah sederhana
+      pemain.userData.mesh.position.y = 1.0 + Math.abs(Math.sin(clock.elapsedTime * 10)) * 0.08;
+    } else {
+      pemain.userData.mesh.position.y = 1.0;
+    }
+
+    // idle bobbing NPC + hewan berkeliaran
+    let i = 0;
+    for (const id of Object.keys(npcGrafis)) {
+      npcGrafis[id].userData.mesh.position.y = 1.0 + Math.sin(clock.elapsedTime * 2 + i) * 0.04;
+      i += 1.3;
+    }
+    scene.traverse(o => {
+      if (o.userData.wander) {
+        const w = o.userData.wander;
+        w.t += dt;
+        o.position.x = w.x + Math.sin(w.t * 0.5) * 1.2;
+        o.position.z = w.z + Math.cos(w.t * 0.4) * 0.8;
+        o.rotation.y = Math.sin(w.t * 0.5) > 0 ? 0.6 : -0.6;
+      }
+    });
+
+    // kamera mengikuti pemain
+    camera.position.set(pemain.position.x + CAM_OFFSET.x, CAM_OFFSET.y, pemain.position.z + CAM_OFFSET.z);
+    camera.lookAt(pemain.position.x, 0, pemain.position.z);
+
+    // siang-malam mengikuti jam game
+    const jam = game.s.jam;
+    const siang = jam > 6 && jam < 18 ? 1 : 0.35;
+    sun.intensity = siang * (0.7 + 0.3 * Math.sin((jam - 6) / 12 * Math.PI));
+    hemi.intensity = 0.4 + siang * 0.5;
+    const malam = jam >= 18 || jam < 6;
+    renderer.setClearColor(malam ? 0x2b3a5e : 0x87b5e0);
+    scene.fog.color.set(malam ? 0x2b3a5e : 0x87b5e0);
+    sun.color.set(malam ? 0x8fa3d0 : 0xffe9b0);
+
+    renderer.render(scene, camera);
+    // throttle update HUD (hemat)
+    if (!animate._t || clock.elapsedTime - animate._t > 0.25) {
+      animate._t = clock.elapsedTime;
+      syncUI();
+    }
+  }
+
+  // pengaman terakhir: kalau render pertama gagal, tampilkan error
+  try {
+    animate();
+  } catch (e) {
+    const el = document.getElementById('err');
+    el.style.display = 'block';
+    el.textContent = 'Render gagal dimulai:\n\n' + (e.stack || e);
+    throw e;
+  }
+})();
+</script>
+</body>
+</html>
